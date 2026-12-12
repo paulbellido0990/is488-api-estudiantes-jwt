@@ -19,12 +19,18 @@ public interface EstudianteRepository
 
     boolean existsByCorreoIgnoreCase(String correo);
 
+    boolean existsByCodigoAndIdNot(
+        String codigo, Long id);
+
+    boolean existsByCorreoIgnoreCaseAndIdNot(
+        String correo, Long id);
+
     List<Estudiante> findByEscuelaProfesionalIgnoreCase(
-            String escuelaProfesional);
+        String escuelaProfesional);
 
     List<Estudiante> findBySituacion(
-            SituacionAcademica situacion);
+        SituacionAcademica situacion);
 
     List<Estudiante> findByApellidosContainingIgnoreCase(
-            String apellidos);
+        String apellidos);
 }
