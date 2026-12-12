@@ -1,0 +1,617 @@
+{
+  "info": {
+    "name": "Gestion academica UNSCH - JWT",
+    "description": "Pruebas locales de integracion. Ejecutar en orden, una iteracion. Introducir contrasenas solo como valores locales de Postman. No exportar tokens ni secretos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lectorPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lectorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "estudianteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "codigoPrueba",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Consulta sin token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/api/estudiantes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "02 - Credenciales incorrectas",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"lector\",\n  \"password\": \"incorrecta-solo-prueba\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "03 - Login administrador",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"administrador\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"codigoPrueba\", \"PM\" + Date.now());",
+              "pm.collectionVariables.unset(\"adminToken\");",
+              "pm.collectionVariables.unset(\"lectorToken\");",
+              "pm.collectionVariables.unset(\"estudianteId\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Token y rol ADMIN\", function () {",
+              "  const b = pm.response.json();",
+              "  pm.expect(b.accessToken).to.be.a(\"string\").and.not.be.empty;",
+              "  pm.expect(b.tokenType).to.eql(\"Bearer\");",
+              "  pm.expect(b.expiresIn).to.eql(1800);",
+              "  pm.expect(b.roles).to.include(\"ADMIN\");",
+              "});",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"adminToken\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "04 - ADMIN registra",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"{{codigoPrueba}}\",\n  \"nombres\": \"Estudiante\",\n  \"apellidos\": \"Prueba Postman\",\n  \"correo\": \"{{codigoPrueba}}@example.com\",\n  \"escuelaProfesional\": \"Ingenieria de Sistemas\",\n  \"semestre\": 5,\n  \"situacion\": \"REGULAR\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"ID generado\", function () { pm.expect(pm.response.json().id).to.be.a(\"number\"); });",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"estudianteId\", String(pm.response.json().id));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "05 - ADMIN consulta por ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes/{{estudianteId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "06 - ADMIN actualiza",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes/{{estudianteId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"{{codigoPrueba}}\",\n  \"nombres\": \"Estudiante\",\n  \"apellidos\": \"Prueba Postman\",\n  \"correo\": \"{{codigoPrueba}}@example.com\",\n  \"escuelaProfesional\": \"Ingenieria de Sistemas\",\n  \"semestre\": 6,\n  \"situacion\": \"REGULAR\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Semestre actualizado\", function () { pm.expect(pm.response.json().semestre).to.eql(6); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "07 - ADMIN filtra por situacion",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes/filtros/situacion?situacion=REGULAR"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "08 - Login lector",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"lector\",\n  \"password\": \"{{lectorPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Token y rol USER\", function () {",
+              "  const b = pm.response.json();",
+              "  pm.expect(b.accessToken).to.be.a(\"string\").and.not.be.empty;",
+              "  pm.expect(b.tokenType).to.eql(\"Bearer\");",
+              "  pm.expect(b.expiresIn).to.eql(1800);",
+              "  pm.expect(b.roles).to.include(\"USER\");",
+              "});",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"lectorToken\", pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "09 - USER lista estudiantes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{lectorToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "10 - USER no registra",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{lectorToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"{{codigoPrueba}}X\",\n  \"nombres\": \"Estudiante\",\n  \"apellidos\": \"Prueba Postman\",\n  \"correo\": \"{{codigoPrueba}}X@example.com\",\n  \"escuelaProfesional\": \"Ingenieria de Sistemas\",\n  \"semestre\": 5,\n  \"situacion\": \"REGULAR\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "11 - USER no actualiza",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{lectorToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes/{{estudianteId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"{{codigoPrueba}}\",\n  \"nombres\": \"Estudiante\",\n  \"apellidos\": \"Prueba Postman\",\n  \"correo\": \"{{codigoPrueba}}@example.com\",\n  \"escuelaProfesional\": \"Ingenieria de Sistemas\",\n  \"semestre\": 5,\n  \"situacion\": \"REGULAR\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "12 - USER no elimina",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{lectorToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes/{{estudianteId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "13 - Token alterado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenAlterado}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const partes = (pm.collectionVariables.get(\"lectorToken\") || \"\").split(\".\");",
+              "if (partes.length !== 3 || !partes[2]) throw new Error(\"Ejecuta primero el login lector\");",
+              "partes[2] = (partes[2][0] === \"A\" ? \"B\" : \"A\") + partes[2].slice(1);",
+              "pm.variables.set(\"tokenAlterado\", partes.join(\".\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "14 - ADMIN elimina registro de prueba",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes/{{estudianteId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "15 - ADMIN verifica eliminacion",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/estudiantes/{{estudianteId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "[\"adminToken\", \"lectorToken\", \"estudianteId\", \"codigoPrueba\"].forEach(k => pm.collectionVariables.unset(k));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ]
+}
