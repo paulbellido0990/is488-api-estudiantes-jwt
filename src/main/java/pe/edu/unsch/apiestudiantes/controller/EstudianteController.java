@@ -16,6 +16,9 @@ import pe.edu.unsch.apiestudiantes.service.EstudianteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(
+    name = "bearerAuth"
+)
 @RestController
 @RequestMapping("/api/estudiantes")
 @Tag(
